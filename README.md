@@ -8,6 +8,7 @@
 
 <u>**使用本项目前，请仔细阅读本项目[许可证文件](/LICENSE)**</u>
 
+
 ---
 
 ## 二、项目简介
@@ -15,6 +16,8 @@
 BJTU Campus News Radar 是一个面向北京交通大学校内信息的公益索引与邮件提醒工具。项目会定时扫描已配置的校内公开信息源，识别新增内容并根据用户订阅偏好发送邮件提醒，用户点击邮件卡片后跳转到学校官网查看原文。项目目标并非替代官网，而是帮助同学更及时地发现分散在各站点上的校园新事。
 
 项目前端约90%的代码使用了Vibe Coding，后端代码约40%使用了Vibe Codeing，代码均已进行人工审查。
+
+`non-profit`分支超前于main分支，以下说明仅针对于`non-profit`分支
 
 **目前已有基于本项目部署的公益服务站点，欢迎前往[在线体验](https://radar.uuserver.cn)。**
 
@@ -29,6 +32,7 @@ BJTU Campus News Radar 是一个面向北京交通大学校内信息的公益索
 - 个性化订阅：用户可选择接收哪些板块，也可随时注销或退订。
 - 公益运行保护：支持用户数量上限、每日发送时间提示、管理员异常上报。
 - 新板块热加载支持：新增扫描脚本首轮运行结果只入库，不向用户发送历史内容。
+- 群发公告：支持管理员手动发送通知公告，以应对特殊事件
 
 ---
 
@@ -70,6 +74,7 @@ BJTU Campus News Radar 是一个面向北京交通大学校内信息的公益索
 ├── storage.py                   # SQLite 持久化与去重逻辑
 ├── email_notifier.py            # 每日通知与管理员异常邮件
 ├── source_registry.py           # 已启用板块发现逻辑
+├── send_announcement.py         # 发送服务公告脚本
 ├── scrape_scripts/              # 各信息源爬虫脚本
 ├── scripts/                     # 辅助脚本
 ├── web/                         # Django Web 服务
@@ -105,11 +110,16 @@ python runner.py
 python manage.py migrate
 ```
 
-4. 启动 Web 服务：
+5. 启动 Web 服务：
 
 ```bash
 python manage.py runserver
 ```
+6. 发送服务公告：
+```bash
+./.venv/bin/python send_announcement.py -m '校园新事雷达已完成维护，相关板块现已恢复扫描。'
+```
+
 
 ---
 
