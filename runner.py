@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import importlib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -51,7 +52,7 @@ def load_crawlers() -> list[LoadedCrawler]:
 
 
 # 执行一轮完整雷达扫描：扫描、入库去重、按 Web 用户偏好发送邮件。
-def run_once() -> int:
+def run_once(*, backfill_only: bool = False) -> int:
     setup_logging()
     logger.info("=" * 72)
 
@@ -86,13 +87,15 @@ def run_once() -> int:
 
         new_records = store.add_notices(results, section_id=crawler.section_id)
         all_new_count += len(new_records)
-        if not is_initial_deploy and _is_new_section_id(crawler.section_id, existing_section_ids_before_scan):
+        if not backfill_only and not is_initial_deploy and _is_new_section_id(
+            crawler.section_id, existing_section_ids_before_scan
+        ):
             logger.info(
                 "检测到新板块初始化：%s，本轮新增 %s 条仅入库，不纳入今日统计和邮件通知。",
                 crawler.section_id or crawler.module_name,
                 len(new_records),
             )
-        else:
+        elif not backfill_only and not is_initial_deploy:
             notifiable_new_records.extend(new_records)
 
         if len(results) == 0:
@@ -112,7 +115,11 @@ def run_once() -> int:
     mail_success_count = 0
     mail_failure_count = 0
     mail_failures: list[tuple[str, str]] = []
-    if is_initial_deploy:
+    if backfill_only:
+        logger.info("静默补录：已入库 %s 条，本轮不写入今日统计，也不发送任何邮件。", all_new_count)
+        for reason in scan_failures:
+            logger.info("静默补录扫描异常：%s", reason)
+    elif is_initial_deploy:
         logger.info("检测到首次初始化部署：已入库 %s 条通知，本轮不写入今日统计，也不发送邮件。", all_new_count)
     else:
         if not notifiable_new_records:
@@ -203,4 +210,6 @@ def _report_runner_abnormalities(
 
 
 if __name__ == "__main__":
-    raise SystemExit(run_once())
+    parser = argparse.ArgumentParser(description="运行一轮校园资讯扫描。")
+    parser.add_argument("--backfill-only", action="store_true", help="只扫描并入库，不更新统计或发送邮件")
+    raise SystemExit(run_once(backfill_only=parser.parse_args().backfill_only))
