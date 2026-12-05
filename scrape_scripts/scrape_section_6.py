@@ -16,7 +16,7 @@ logger = get_source_logger(__name__)
 SECTION_ID = "section_6"
 SECTION_NAME = "校史馆-动态信息"
 
-BASE_URL = "https://archives.bjtu.edu.cn/dtxx/"
+BASE_URL = "https://archives.bjtu.edu.cn/tzgg/"
 
 MAX_PAGES = 1
 
@@ -58,13 +58,13 @@ def parse_page(
         response.encoding = response.apparent_encoding
 
     soup = BeautifulSoup(response.text, "html.parser")
-    news_list = soup.find_all("table", class_="w12")[4].find("tbody")
+    news_list = soup.find("ul", class_="article-list").find_all("li", recursive=False)
     if news_list is None:
-        logger.debug("第 %s 页未找到 table.w12[4]", page)
+        logger.debug("第 %s 页未找到 ul.article-list", page)
         return []
     results: list[ResultSummary] = []
     count = 0
-    for item in news_list.find_all("tr", recursive=False):
+    for item in news_list:
         if count==0 : 
             count = count + 1
             continue
@@ -109,12 +109,7 @@ def crawl(max_pages: int = MAX_PAGES) -> list[ResultSummary] | None:
 # 从列表页的单个 li 节点中提取统一通知摘要。
 def _parse_list_item(item: BeautifulSoup, base_url: str) -> ResultSummary | None:
 
-    content = item.find("td")
-
-    if content is None:
-        return None
-
-    title_and_href_node = content.find("a", href=True)
+    title_and_href_node = item.find("a", href=True)
     if title_and_href_node is None:
         return None
 
@@ -133,13 +128,11 @@ def _parse_list_item(item: BeautifulSoup, base_url: str) -> ResultSummary | None
 
 # 从列表项日期节点中解析发布时间文本。
 def _parse_date(item: BeautifulSoup) -> str | None:
-    date_node = item.find_all("td")[1]
-    if date_node is None:
-        return None
-    date_node_div = date_node.find("div")
+
+    date_node_div = item.find("div",class_="meta")
     if date_node_div is None:
         return None
-    date_node_div_font = date_node_div.find("font")
+    date_node_div_font = date_node_div.find("span")
 
     date = date_node_div_font.get_text(strip=True) if date_node_div_font is not None else None
     return f"{date}" if date else None
